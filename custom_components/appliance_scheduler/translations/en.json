@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Appliance",
+        "description": "Starts an appliance at the time inside your window when its program costs least. The programs are learned from the measured power.",
+        "data": {
+          "name": "Name",
+          "power": "Power",
+          "price": "Electricity price",
+          "start": "Start with",
+          "start_option": "Start option",
+          "remote": "Remote start",
+          "notify": "Notify"
+        },
+        "data_description": {
+          "name": "For example: Washing machine",
+          "power": "The power of the socket the appliance is connected to.",
+          "price": "A sensor with the coming prices in raw_today and raw_tomorrow, preferably the full price with transfer and tax.",
+          "start": "What starts the appliance: a select (LG ThinQ: Operation), button, switch or script.",
+          "start_option": "Only for a select: the option that starts the appliance.",
+          "remote": "On when the appliance accepts a start from here. You are told if it is off.",
+          "notify": "Who is told if it could not start."
+        }
+      },
+      "reconfigure": {
+        "title": "Change entities",
+        "data": {
+          "power": "Power",
+          "price": "Electricity price",
+          "start": "Start with",
+          "start_option": "Start option",
+          "remote": "Remote start",
+          "notify": "Notify"
+        },
+        "data_description": {
+          "power": "The power of the socket the appliance is connected to.",
+          "price": "A sensor with the coming prices in raw_today and raw_tomorrow, preferably the full price with transfer and tax.",
+          "start": "What starts the appliance: a select (LG ThinQ: Operation), button, switch or script.",
+          "start_option": "Only for a select: the option that starts the appliance.",
+          "remote": "On when the appliance accepts a start from here. You are told if it is off.",
+          "notify": "Who is told if it could not start."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This appliance is already set up.",
+      "reconfigure_successful": "Saved."
+    }
+  },
+  "entity": {
+    "datetime": {
+      "earliest": {
+        "name": "Earliest start"
+      },
+      "finish_by": {
+        "name": "Finished by"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Program"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Start at the cheapest time"
+      }
+    },
+    "text": {
+      "program_name": {
+        "name": "Program name"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "learning": "Learning the programs",
+          "ready": "Ready to schedule",
+          "remote_off": "Remote start is off",
+          "no_plan": "No time fits",
+          "scheduled": "Scheduled",
+          "starting": "Starting",
+          "running": "Running",
+          "failed": "Could not start"
+        }
+      },
+      "planned_start": {
+        "name": "Planned start"
+      },
+      "planned_end": {
+        "name": "Planned finish"
+      },
+      "cost": {
+        "name": "Cost at the planned start"
+      },
+      "cost_now": {
+        "name": "Cost if started now"
+      },
+      "saving": {
+        "name": "Saved by waiting"
+      },
+      "energy": {
+        "name": "Program energy"
+      }
+    }
+  },
+  "exceptions": {
+    "running": {
+      "message": "The appliance is already running."
+    },
+    "no_program": {
+      "message": "No program is known yet. Run the appliance once first."
+    },
+    "remote_off": {
+      "message": "Remote start is off. Switch it on at the machine first."
+    },
+    "no_plan": {
+      "message": "The program does not fit between the earliest start and the finish, or prices are missing."
+    }
+  }
+}

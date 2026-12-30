@@ -1,0 +1,44 @@
+{
+  "entity": {
+    "datetime": {
+      "earliest": {
+        "default": "mdi:clock-start"
+      },
+      "finish_by": {
+        "default": "mdi:clock-end"
+      }
+    },
+    "select": {
+      "program": {
+        "default": "mdi:playlist-check"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "default": "mdi:calendar-clock"
+      }
+    },
+    "text": {
+      "program_name": {
+        "default": "mdi:rename"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:state-machine"
+      },
+      "cost": {
+        "default": "mdi:cash-clock"
+      },
+      "cost_now": {
+        "default": "mdi:cash-fast"
+      },
+      "saving": {
+        "default": "mdi:piggy-bank"
+      },
+      "energy": {
+        "default": "mdi:lightning-bolt"
+      }
+    }
+  }
+}

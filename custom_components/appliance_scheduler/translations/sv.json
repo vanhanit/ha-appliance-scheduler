@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Maskin",
+        "description": "Startar en maskin den tid i ditt tidsfönster då programmet kostar minst. Programmen lärs in från den uppmätta effekten.",
+        "data": {
+          "name": "Namn",
+          "power": "Effekt",
+          "price": "Elpris",
+          "start": "Starta med",
+          "start_option": "Startval",
+          "remote": "Fjärrstart",
+          "notify": "Avisera"
+        },
+        "data_description": {
+          "name": "Till exempel: Tvättmaskin schema",
+          "power": "Effekten i uttaget som maskinen är ansluten till.",
+          "price": "En sensor med kommande priser i raw_today och raw_tomorrow, helst hela priset med överföring och skatt.",
+          "start": "Det som startar maskinen: en select (LG ThinQ: Drift), knapp, brytare eller ett skript.",
+          "start_option": "Bara för en select: valet som startar maskinen.",
+          "remote": "På när maskinen kan startas härifrån. Du får veta om den är av.",
+          "notify": "Vem som får veta om maskinen inte kunde starta."
+        }
+      },
+      "reconfigure": {
+        "title": "Ändra entiteter",
+        "data": {
+          "power": "Effekt",
+          "price": "Elpris",
+          "start": "Starta med",
+          "start_option": "Startval",
+          "remote": "Fjärrstart",
+          "notify": "Avisera"
+        },
+        "data_description": {
+          "power": "Effekten i uttaget som maskinen är ansluten till.",
+          "price": "En sensor med kommande priser i raw_today och raw_tomorrow, helst hela priset med överföring och skatt.",
+          "start": "Det som startar maskinen: en select (LG ThinQ: Drift), knapp, brytare eller ett skript.",
+          "start_option": "Bara för en select: valet som startar maskinen.",
+          "remote": "På när maskinen kan startas härifrån. Du får veta om den är av.",
+          "notify": "Vem som får veta om maskinen inte kunde starta."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Maskinen är redan tillagd.",
+      "reconfigure_successful": "Sparat."
+    }
+  },
+  "entity": {
+    "datetime": {
+      "earliest": {
+        "name": "Starta tidigast"
+      },
+      "finish_by": {
+        "name": "Klar senast"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Program"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Starta när det är billigast"
+      }
+    },
+    "text": {
+      "program_name": {
+        "name": "Programmets namn"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "learning": "Lär sig programmen",
+          "ready": "Redo att planera",
+          "remote_off": "Fjärrstart är av",
+          "no_plan": "Ingen tid passar",
+          "scheduled": "Planerad",
+          "starting": "Startar",
+          "running": "Kör",
+          "failed": "Kunde inte starta"
+        }
+      },
+      "planned_start": {
+        "name": "Planerad start"
+      },
+      "planned_end": {
+        "name": "Planerad klar"
+      },
+      "cost": {
+        "name": "Kostnad vid planerad start"
+      },
+      "cost_now": {
+        "name": "Kostnad om den startas nu"
+      },
+      "saving": {
+        "name": "Sparas på att vänta"
+      },
+      "energy": {
+        "name": "Programmets energi"
+      }
+    }
+  },
+  "exceptions": {
+    "running": {
+      "message": "Maskinen kör redan."
+    },
+    "no_program": {
+      "message": "Inget program är känt än. Kör maskinen en gång först."
+    },
+    "remote_off": {
+      "message": "Fjärrstart är av. Slå först på den på maskinen."
+    },
+    "no_plan": {
+      "message": "Programmet får inte plats mellan tidigaste start och sluttiden, eller så saknas priser."
+    }
+  }
+}

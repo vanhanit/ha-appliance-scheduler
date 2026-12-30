@@ -1,0 +1,13 @@
+{
+  "domain": "appliance_scheduler",
+  "name": "Appliance Scheduler",
+  "codeowners": ["@vanhanit"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/vanhanit/ha-appliance-scheduler",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/vanhanit/ha-appliance-scheduler/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
