@@ -9,6 +9,7 @@ from homeassistant.helpers import selector
 import voluptuous as vol
 
 from .const import (
+    CONF_AFTER,
     CONF_NAME,
     CONF_NOTIFY,
     CONF_POWER,
@@ -50,6 +51,9 @@ ENTITIES = vol.Schema(
         ): selector.TextSelector(),
         vol.Optional(CONF_REMOTE): _entity(["binary_sensor", "input_boolean"]),
         vol.Optional(CONF_NOTIFY): _entity("notify"),
+        vol.Optional(CONF_AFTER): selector.ConfigEntrySelector(
+            selector.ConfigEntrySelectorConfig(integration=DOMAIN)
+        ),
     }
 )
 USER = vol.Schema({vol.Required(CONF_NAME): selector.TextSelector()}).extend(

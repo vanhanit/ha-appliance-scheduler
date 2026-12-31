@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 import math
 
@@ -11,9 +12,12 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
+from .domain.asked import asked_at
 from .domain.runs import ON_W, Found, Run, Sample, find_runs
 
 HOUR = timedelta(hours=1)
+MINUTE = timedelta(minutes=1)
+ASKED_BEFORE = timedelta(days=7)  # how long a start can have been scheduled
 WATTS = {"w": 1.0, "kw": 1000.0}
 
 
@@ -91,6 +95,38 @@ def _read(
         if stop == end:
             read_from = found.read_from
     return Found(tuple(runs), read_from)
+
+
+def _asked(
+    hass: HomeAssistant, entities: Mapping[str, str], runs: Sequence[Run]
+) -> dict[datetime, datetime]:
+    begin, stop = runs[0].start - ASKED_BEFORE, runs[-1].start + MINUTE
+    states: dict[str, list[tuple[datetime, str]]] = {
+        key: [
+            (state.last_updated, state.state)
+            for state in state_changes_during_period(
+                hass, begin, stop, entity, no_attributes=True
+            ).get(entity, [])
+        ]
+        for key, entity in entities.items()
+    }
+    return {
+        run.start: asked
+        for run in runs
+        if (asked := asked_at(run.start, **states)) is not None
+    }
+
+
+async def async_read_asked(
+    hass: HomeAssistant, entities: Mapping[str, str], runs: Sequence[Run]
+) -> dict[datetime, datetime]:
+    """Return when each run the scheduler started could have started at once.
+
+    ``entities`` are its own status, switch and earliest start.
+    """
+    if not runs:
+        return {}
+    return await get_instance(hass).async_add_executor_job(_asked, hass, entities, runs)
 
 
 async def async_read_runs(

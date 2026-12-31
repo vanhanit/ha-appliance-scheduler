@@ -1,0 +1,15 @@
+get_runs:
+  fields:
+    config_entry_id: &entry
+      required: true
+      selector:
+        config_entry:
+          integration: appliance_scheduler
+
+fill_log:
+  fields:
+    config_entry_id: *entry
+    start:
+      required: true
+      selector:
+        date:

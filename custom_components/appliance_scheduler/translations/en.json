@@ -11,7 +11,8 @@
           "start": "Start with",
           "start_option": "Start option",
           "remote": "Remote start",
-          "notify": "Notify"
+          "notify": "Notify",
+          "after": "Takes over from"
         },
         "data_description": {
           "name": "For example: Washing machine",
@@ -20,7 +21,8 @@
           "start": "What starts the appliance: a select (LG ThinQ: Operation), button, switch or script.",
           "start_option": "Only for a select: the option that starts the appliance.",
           "remote": "On when the appliance accepts a start from here. You are told if it is off.",
-          "notify": "Who is told if it could not start."
+          "notify": "Who is told if it could not start.",
+          "after": "For a dryer: the washing machine. The report then never moves the drying before the washing."
         }
       },
       "reconfigure": {
@@ -31,7 +33,8 @@
           "start": "Start with",
           "start_option": "Start option",
           "remote": "Remote start",
-          "notify": "Notify"
+          "notify": "Notify",
+          "after": "Takes over from"
         },
         "data_description": {
           "power": "The power of the socket the appliance is connected to.",
@@ -39,7 +42,8 @@
           "start": "What starts the appliance: a select (LG ThinQ: Operation), button, switch or script.",
           "start_option": "Only for a select: the option that starts the appliance.",
           "remote": "On when the appliance accepts a start from here. You are told if it is off.",
-          "notify": "Who is told if it could not start."
+          "notify": "Who is told if it could not start.",
+          "after": "For a dryer: the washing machine. The report then never moves the drying before the washing."
         }
       }
     },
@@ -60,6 +64,18 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "hours": {
+        "name": "Move runs at most",
+        "state": {
+          "1": "± 1 h",
+          "2": "± 2 h",
+          "3": "± 3 h",
+          "4": "± 4 h",
+          "6": "± 6 h",
+          "8": "± 8 h",
+          "12": "± 12 h"
+        }
       }
     },
     "switch": {
@@ -103,6 +119,21 @@
       },
       "energy": {
         "name": "Program energy"
+      },
+      "last_run_cost": {
+        "name": "Cost of the last run"
+      },
+      "month_cost": {
+        "name": "Cost this month"
+      },
+      "avoidable": {
+        "name": "Could have been saved"
+      },
+      "ideal_offset": {
+        "name": "Mean ideal move"
+      },
+      "saved_total": {
+        "name": "Saved by the schedule"
       }
     }
   },
@@ -118,6 +149,35 @@
     },
     "no_plan": {
       "message": "The program does not fit between the earliest start and the finish, or prices are missing."
+    },
+    "unknown_entry": {
+      "message": "The appliance does not exist or is not loaded."
+    }
+  },
+  "services": {
+    "get_runs": {
+      "name": "Get runs",
+      "description": "Returns all logged runs: what they cost and could have cost.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Appliance",
+          "description": "The appliance in Appliance Scheduler."
+        }
+      }
+    },
+    "fill_log": {
+      "name": "Fill the log",
+      "description": "Reads the runs from the history again, from a chosen day.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Appliance",
+          "description": "The appliance in Appliance Scheduler."
+        },
+        "start": {
+          "name": "From",
+          "description": "The first day to read."
+        }
+      }
     }
   }
 }

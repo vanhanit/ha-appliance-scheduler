@@ -15,6 +15,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.appliance_scheduler.const import DOMAIN
+from custom_components.appliance_scheduler.domain.prices import Slot
 from custom_components.appliance_scheduler.domain.runs import Found, Run
 
 pytest_plugins = ["pytest_homeassistant_custom_component"]
@@ -78,6 +79,26 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[Run]:
         "custom_components.appliance_scheduler.coordinator.async_read_runs", read
     )
     return found
+
+
+@pytest.fixture(autouse=True)
+def past_prices(monkeypatch: pytest.MonkeyPatch) -> list[Slot]:
+    """The prices of the days before."""
+    step = timedelta(hours=1)
+    first = NOW - timedelta(days=60)
+    slots = [
+        Slot(at, at + step, 0.1 if at.hour == 18 else 0.2)
+        for n in range(24 * 62)
+        if (at := first + n * step)
+    ]
+
+    async def read(_hass: Any, _entity: str, start: datetime, end: datetime) -> Any:
+        return [s for s in slots if s.end > start and s.start < end]
+
+    monkeypatch.setattr(
+        "custom_components.appliance_scheduler.coordinator.async_past_prices", read
+    )
+    return slots
 
 
 @pytest.fixture

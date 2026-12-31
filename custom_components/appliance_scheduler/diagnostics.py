@@ -20,4 +20,5 @@ async def async_get_config_entry_diagnostics(
         "memory": coordinator.memory.to_dict(),
         "snapshot": asdict(coordinator.data),
         "running": coordinator.running,
+        "report": asdict(coordinator.report) if coordinator.report else None,
     }

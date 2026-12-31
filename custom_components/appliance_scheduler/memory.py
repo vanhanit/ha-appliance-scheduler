@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN, STORAGE_VERSION
+from .const import DEFAULT_HOURS, DOMAIN, STORAGE_VERSION
 from .domain.programs import Program
 
 SAVE_DELAY = 5
@@ -30,6 +30,7 @@ class Memory:
     last_run: datetime | None = None  # start of the newest learned run
     started: int | None = None  # the program we started last
     started_at: datetime | None = None
+    hours: int = DEFAULT_HOURS  # how far the report moves the runs
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe dict."""
@@ -43,6 +44,7 @@ class Memory:
             "scheduled": self.scheduled,
             "failure": self.failure,
             "started": self.started,
+            "hours": self.hours,
             **times,
         }
 
@@ -59,6 +61,7 @@ class Memory:
             scheduled=data["scheduled"],
             failure=data["failure"],
             started=data["started"],
+            hours=data.get("hours", DEFAULT_HOURS),
             **times,
         )
 

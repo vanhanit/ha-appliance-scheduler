@@ -34,6 +34,11 @@ def text(language: str, key: str, **values: object) -> str:
     return texts[key].format(**values)
 
 
+def program_name(program: Program, language: str) -> str:
+    """Return the name the user gave, or its number."""
+    return program.name or text(language, "program", number=program.number)
+
+
 def program_label(program: Program, language: str) -> str:
     """Return the name, energy and length of a program."""
     profile = program.profile
@@ -44,5 +49,4 @@ def program_label(program: Program, language: str) -> str:
     length = text(
         language, "hours" if hours else "minutes", hours=hours, minutes=minutes
     )
-    name = program.name or text(language, "program", number=program.number)
-    return f"{name} · {energy} kWh · {length}"
+    return f"{program_name(program, language)} · {energy} kWh · {length}"

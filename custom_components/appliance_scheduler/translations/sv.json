@@ -11,7 +11,8 @@
           "start": "Starta med",
           "start_option": "Startval",
           "remote": "Fjärrstart",
-          "notify": "Avisera"
+          "notify": "Avisera",
+          "after": "Tar över tvätten från"
         },
         "data_description": {
           "name": "Till exempel: Tvättmaskin schema",
@@ -20,7 +21,8 @@
           "start": "Det som startar maskinen: en select (LG ThinQ: Drift), knapp, brytare eller ett skript.",
           "start_option": "Bara för en select: valet som startar maskinen.",
           "remote": "På när maskinen kan startas härifrån. Du får veta om den är av.",
-          "notify": "Vem som får veta om maskinen inte kunde starta."
+          "notify": "Vem som får veta om maskinen inte kunde starta.",
+          "after": "För en torktumlare: tvättmaskinen. Rapporten flyttar då aldrig torkningen före tvätten."
         }
       },
       "reconfigure": {
@@ -31,7 +33,8 @@
           "start": "Starta med",
           "start_option": "Startval",
           "remote": "Fjärrstart",
-          "notify": "Avisera"
+          "notify": "Avisera",
+          "after": "Tar över tvätten från"
         },
         "data_description": {
           "power": "Effekten i uttaget som maskinen är ansluten till.",
@@ -39,7 +42,8 @@
           "start": "Det som startar maskinen: en select (LG ThinQ: Drift), knapp, brytare eller ett skript.",
           "start_option": "Bara för en select: valet som startar maskinen.",
           "remote": "På när maskinen kan startas härifrån. Du får veta om den är av.",
-          "notify": "Vem som får veta om maskinen inte kunde starta."
+          "notify": "Vem som får veta om maskinen inte kunde starta.",
+          "after": "För en torktumlare: tvättmaskinen. Rapporten flyttar då aldrig torkningen före tvätten."
         }
       }
     },
@@ -60,6 +64,18 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "hours": {
+        "name": "Flytta körningar högst",
+        "state": {
+          "1": "± 1 h",
+          "2": "± 2 h",
+          "3": "± 3 h",
+          "4": "± 4 h",
+          "6": "± 6 h",
+          "8": "± 8 h",
+          "12": "± 12 h"
+        }
       }
     },
     "switch": {
@@ -103,6 +119,21 @@
       },
       "energy": {
         "name": "Programmets energi"
+      },
+      "last_run_cost": {
+        "name": "Senaste körningens kostnad"
+      },
+      "month_cost": {
+        "name": "Kostnad denna månad"
+      },
+      "avoidable": {
+        "name": "Kunde ha sparats"
+      },
+      "ideal_offset": {
+        "name": "Bästa flytt i medeltal"
+      },
+      "saved_total": {
+        "name": "Sparat med schemat"
       }
     }
   },
@@ -118,6 +149,35 @@
     },
     "no_plan": {
       "message": "Programmet får inte plats mellan tidigaste start och sluttiden, eller så saknas priser."
+    },
+    "unknown_entry": {
+      "message": "Maskinen finns inte eller är inte laddad."
+    }
+  },
+  "services": {
+    "get_runs": {
+      "name": "Hämta körningar",
+      "description": "Ger alla loggade körningar: vad de kostade och kunde ha kostat.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Maskin",
+          "description": "Maskinen i Appliance Scheduler."
+        }
+      }
+    },
+    "fill_log": {
+      "name": "Fyll loggen",
+      "description": "Läser körningarna från historiken igen, från en vald dag.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Maskin",
+          "description": "Maskinen i Appliance Scheduler."
+        },
+        "start": {
+          "name": "Från",
+          "description": "Första dagen att läsa."
+        }
+      }
     }
   }
 }

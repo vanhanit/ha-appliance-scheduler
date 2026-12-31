@@ -11,6 +11,9 @@
     "select": {
       "program": {
         "default": "mdi:playlist-check"
+      },
+      "hours": {
+        "default": "mdi:arrow-left-right"
       }
     },
     "switch": {
@@ -38,7 +41,30 @@
       },
       "energy": {
         "default": "mdi:lightning-bolt"
+      },
+      "last_run_cost": {
+        "default": "mdi:receipt-text-clock"
+      },
+      "month_cost": {
+        "default": "mdi:cash-multiple"
+      },
+      "avoidable": {
+        "default": "mdi:cash-remove"
+      },
+      "ideal_offset": {
+        "default": "mdi:arrow-left-right"
+      },
+      "saved_total": {
+        "default": "mdi:piggy-bank"
       }
+    }
+  },
+  "services": {
+    "get_runs": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "fill_log": {
+      "service": "mdi:database-refresh"
     }
   }
 }

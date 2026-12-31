@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -19,6 +19,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_point_in_time,
@@ -28,6 +29,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_AFTER,
     CONF_NOTIFY,
     CONF_POWER,
     CONF_PRICE,
@@ -36,6 +38,7 @@ from .const import (
     DOMAIN,
     HISTORY,
     LEARN_DELAY_S,
+    PRICE_RETRY_S,
     RARE_AFTER,
     START_WAIT_S,
     STATUS_FAILED,
@@ -51,11 +54,15 @@ from .const import (
 )
 from .domain.planner import MINUTE, Costs, Plan, next_minute
 from .domain.prices import Slot, read_prices
-from .domain.programs import Program, learn
-from .domain.runs import IDLE_FOR, IDLE_W, ON_W
-from .history import async_read_runs, to_watts
+from .domain.programs import Program, learn, recognise
+from .domain.report import LoggedRun, Report, Row, build
+from .domain.runs import IDLE_FOR, IDLE_W, ON_W, Run
+from .domain.shifts import LONGEST
+from .history import async_read_asked, async_read_runs, to_watts
 from .memory import MemoryStore
-from .messages import program_label, text
+from .messages import program_label, program_name, text
+from .past_prices import async_past_prices
+from .runlog import RunLog
 from .starter import Starter
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,7 +89,11 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
     config_entry: SchedulerEntry
 
     def __init__(
-        self, hass: HomeAssistant, entry: SchedulerEntry, store: MemoryStore
+        self,
+        hass: HomeAssistant,
+        entry: SchedulerEntry,
+        store: MemoryStore,
+        log: RunLog,
     ) -> None:
         """Set up from the entry."""
         super().__init__(
@@ -95,6 +106,8 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
         self.conf: dict[str, Any] = {**entry.data, **entry.options}
         self.store = store
         self.memory = store.memory
+        self.log = log
+        self.report: Report | None = None
         self.language = hass.config.language or "en"
         self._starter = Starter(hass, self.conf)
         self._running = asyncio.Event()
@@ -227,16 +240,19 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
     async def _async_learn_now(self) -> None:
         async with self._learning:
             await self._async_learn()
+            await self._async_price()
         await self.async_refresh()
+        await self._async_report_all()
 
     async def _async_learn(self) -> None:
         memory, now = self.memory, dt_util.utcnow()
+        start = memory.learned_until if self.log.filled else None
         found = await async_read_runs(
-            self.hass, self.conf[CONF_POWER], memory.learned_until or now - HISTORY, now
+            self.hass, self.conf[CONF_POWER], start or now - HISTORY, now
         )
         for run in found.runs:
             if memory.last_run and run.start <= memory.last_run:
-                continue
+                continue  # learned before the log was filled
             ours = memory.started_at and abs(run.start - memory.started_at) < SAME_RUN
             learn(memory.programs, run, memory.started if ours else None)
             memory.last_run = run.start
@@ -244,6 +260,162 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
         if self.program is None and memory.programs:
             memory.program = max(memory.programs, key=lambda p: p.count).number
         self.store.save()
+        await self._async_log(found.runs)
+
+    # --- the log of runs -------------------------------------------------------
+
+    async def _async_log(self, runs: Sequence[Run]) -> None:
+        """Add runs to the log, with their program and when they were asked for."""
+        registry, entry_id = er.async_get(self.hass), self.config_entry.entry_id
+        entities = {
+            name: entity
+            for name, platform, key in (
+                ("status", "sensor", "status"),
+                ("schedule", "switch", "schedule"),
+                ("earliest", "datetime", "earliest"),
+            )
+            if (
+                entity := registry.async_get_entity_id(
+                    platform, DOMAIN, f"{entry_id}_{key}"
+                )
+            )
+        }
+        asked = {}
+        if len(entities) == 3:
+            asked = await async_read_asked(self.hass, entities, runs)
+        for run in runs:
+            program = next(
+                (
+                    p.number
+                    for p in self.memory.programs
+                    if any(known.start == run.start for known in p.runs)
+                ),
+                None,
+            )
+            if program is None:
+                program = recognise(self.memory.programs, run)
+            self.log.add(LoggedRun(run, program, asked.get(run.start)))
+        self.log.save()
+
+    async def async_fill_log(self, start: datetime) -> int:
+        """Read the runs since ``start`` from the history again."""
+        now = dt_util.utcnow()
+        async with self._learning:
+            found = await async_read_runs(self.hass, self.conf[CONF_POWER], start, now)
+            old = {r.run.start: r.asked for r in self.log.runs if r.asked}
+            self.log.runs = [r for r in self.log.runs if r.run.start < start]
+            await self._async_log(found.runs)
+            for at, asked in old.items():  # the recorder may have forgotten it
+                if (item := self.log.find(at)) and not item.asked:
+                    item.asked = asked
+            await self._async_price()
+        await self._async_report_all()
+        return len(found.runs)
+
+    async def _async_price(self) -> None:
+        """Look up the prices around the runs that miss them."""
+        around = timedelta(hours=LONGEST)
+        missing = [item for item in self.log.runs if not item.priced]
+        if not missing:
+            return
+        now = dt_util.utcnow()
+        first = min(min(i.run.start, i.asked or i.run.start) for i in missing)
+        slots = await async_past_prices(
+            self.hass,
+            self.conf[CONF_PRICE],
+            first - around,
+            max(item.end for item in missing) + around,
+        )
+
+        def price() -> None:
+            for item in missing:
+                item.price(slots)
+                item.priced = item.end + around < now
+
+        if slots:
+            await self.hass.async_add_executor_job(price)
+        if any(not item.priced for item in missing):
+            self._later("price", PRICE_RETRY_S, self._async_price_again)
+
+    async def _async_price_again(self) -> None:
+        async with self._learning:
+            await self._async_price()
+        await self._async_report_all()
+
+    # --- what the runs could have cost ---------------------------------------------
+
+    def _loaded(self) -> list[SchedulerCoordinator]:
+        return [
+            entry.runtime_data
+            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+        ]
+
+    @property
+    def _before(self) -> SchedulerCoordinator | None:
+        """The appliance whose laundry this one takes over."""
+        wanted = self.conf.get(CONF_AFTER)
+        found = (c for c in self._loaded() if c.config_entry.entry_id == wanted)
+        return next((c for c in found if c is not self), None)
+
+    @property
+    def _after(self) -> SchedulerCoordinator | None:
+        """The appliance that takes over the laundry of this one."""
+        mine = self.config_entry.entry_id
+        found = (c for c in self._loaded() if c.conf.get(CONF_AFTER) == mine)
+        return next((c for c in found if c is not self), None)
+
+    @property
+    def hours(self) -> int:
+        """How far the report moves the runs."""
+        return self.memory.hours
+
+    async def async_set_hours(self, hours: int) -> None:
+        """Change how far the report moves the runs."""
+        self.memory.hours = hours
+        self.store.save()
+        await self.async_make_report()
+
+    async def _async_report_all(self) -> None:
+        """Report again, also for the appliances that share the laundry."""
+        for coordinator in (self, self._before, self._after):
+            if coordinator:
+                await coordinator.async_make_report()
+
+    async def async_make_report(self) -> None:
+        """Work out what the runs did and could have cost."""
+        before, after = self._before, self._after
+        self.report = await self.hass.async_add_executor_job(
+            build,
+            list(before.log.runs) if before else [],
+            list(self.log.runs),
+            list(after.log.runs) if after else [],
+            self.hours,
+            dt_util.get_default_time_zone(),
+        )
+        self.async_update_listeners()
+
+    def row_dict(self, row: Row) -> dict[str, Any]:
+        """Return a run for a card or an action."""
+        program = next(
+            (p for p in self.memory.programs if p.number == row.program), None
+        )
+
+        def money(value: float | None) -> float | None:
+            return None if value is None else round(value, 4)
+
+        return {
+            "start": dt_util.as_local(row.start).isoformat(timespec="minutes"),
+            "minutes": round((row.end - row.start) / MINUTE),
+            "program": program_name(program, self.language) if program else None,
+            "kwh": round(row.kwh, 3),
+            "cost": money(row.cost),
+            "extra": money(row.extra),
+            "offset": row.offset,
+            "scheduled": row.scheduled,
+            "saved": money(row.saved),
+        }
+
+    # --- choices -------------------------------------------------------------------
 
     async def async_choose(self, number: int) -> None:
         """Choose the program in the machine."""
@@ -263,7 +435,10 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
             if program.name and same and other is not program:
                 program.absorb(other)
                 self.memory.programs.remove(other)
+                self.log.renumber(other.number, program.number)
+                self.log.save()
         await self._async_changed()
+        self.async_update_listeners()
 
     # --- the window ------------------------------------------------------------
 

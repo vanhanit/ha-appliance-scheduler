@@ -117,6 +117,13 @@ class Program:
         )
 
 
+def recognise(programs: Iterable[Program], run: Run) -> int | None:
+    """Return the number of the program a run looks like, if any."""
+    scores = {p.number: p.difference(run) for p in programs}
+    best = min(scores, key=lambda number: scores[number], default=None)
+    return best if best is not None and scores[best] <= 1 else None
+
+
 def learn(programs: list[Program], run: Run, chosen: int | None = None) -> Program:
     """Add a run to the program it looks like, or to a new one.
 

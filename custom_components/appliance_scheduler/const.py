@@ -16,6 +16,7 @@ CONF_REMOTE: Final = "remote"
 CONF_START_OPTION: Final = "start_option"
 CONF_WAKE_OPTION: Final = "wake_option"
 CONF_NOTIFY: Final = "notify"
+CONF_AFTER: Final = "after"  # the appliance whose laundry this one takes over
 
 DEFAULT_START_OPTION: Final = "start"
 DEFAULT_WAKE_OPTION: Final = "wake_up"
@@ -27,6 +28,8 @@ WAKE_WAIT_S: Final = 20
 LEARN_DELAY_S: Final = 30  # after a run, for the recorder to write
 RARE_AFTER: Final = timedelta(days=7)  # a program run only once is then hidden
 DEFAULT_FINISH_HOUR: Final = 7
+DEFAULT_HOURS: Final = 2  # how far the report moves the runs
+PRICE_RETRY_S: Final = 3600  # until all prices around the runs are known
 
 STATUS_LEARNING: Final = "learning"
 STATUS_READY: Final = "ready"

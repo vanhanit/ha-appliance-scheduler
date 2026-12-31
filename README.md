@@ -74,6 +74,46 @@ start is planned, for example because somebody opened the door.
 After a restart of Home Assistant the plan goes on. If there is no longer time
 to finish inside the window, the machine is not started and you are notified.
 
+### What the runs cost
+
+Every finished run is logged for a year, with its measured power. Its cost is
+worked out minute by minute from the prices of that time. If the price sensor
+is from [Electricity Cost Tracker](https://github.com/vanhanit/ha-electricity-cost)
+every quarter's full price is known, also from before the installation.
+Otherwise the recorded mean price of each hour is used.
+
+*Could have been saved* tells how much less the runs would have cost if each
+had been moved at most the hours in *Move runs at most*, earlier or later:
+
+- All runs are moved together, so it is a schedule you could have followed. Two
+  runs of an appliance never overlap and keep their order, with 5 minutes in
+  between to empty and fill it (less if there was less).
+- With *Takes over from* set for the dryer, it never starts before the wash that
+  ended last before it, and that wash never moves past it.
+- One run can get a dearer time to make room for another. Its own figure is then
+  negative, but the total is what counts.
+- It is the best with all prices known afterwards. Prices of the next day come
+  in the afternoon, so nobody could have reached it every time.
+- With two appliances, one is improved at a time. The result is always possible,
+  but a slightly better one may exist.
+
+*Saved by the schedule* counts only the runs that the scheduler started. It
+compares with the same run started when you turned the switch on, or at
+*Earliest start* if that was later.
+
+| Sensor | Attributes (not recorded) |
+|---|---|
+| Cost of the last run | `runs`: the newest 100, with cost, `extra`, `offset`, `saved` |
+| Cost this month | `months`: the totals of each month |
+| Could have been saved | `by_hours`: the totals for ± 1, 2, 3, 4, 6, 8 and 12 hours |
+| Mean ideal move | `distance`: the mean without the sign (state: earlier is negative) |
+| Saved by the schedule | `scheduled`: how many runs |
+
+The action `appliance_scheduler.get_runs` returns all runs, and
+`appliance_scheduler.fill_log` reads them again from the history, from a day you
+choose. The first time, the last 90 days are read. A run with more than two
+minutes of missing readings is not logged.
+
 ## Chart
 
 *Planned start* has the attribute `timeline`: the price and the planned mean
@@ -87,4 +127,5 @@ ruff format --check . && ruff check . && mypy custom_components && pytest
 ```
 
 `domain/` has no Home Assistant code: `runs.py` finds runs in power readings,
-`programs.py` groups them, `planner.py` finds the start.
+`programs.py` groups them, `planner.py` finds the start, `shifts.py` and
+`report.py` work out what the runs could have cost.
