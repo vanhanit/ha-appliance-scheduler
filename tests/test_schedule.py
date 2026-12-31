@@ -280,6 +280,23 @@ async def test_learns_after_a_run_and_names_and_merges(
     assert state.attributes["options"] == ["ai 40 · 1.5 kWh · 1 h 15 min"]
 
 
+async def test_rare_programs_are_hidden(
+    hass: HomeAssistant, washer: Find, runs: list[Run], entry: MockConfigEntry
+) -> None:
+    coordinator = entry.runtime_data
+    old = [wash(NOW - timedelta(days=30 - n), heat=h) for n, h in enumerate((60, 90))]
+    runs[:] = [*old, old[1].__class__(NOW - timedelta(days=20), old[1].watts)]
+    coordinator.memory.last_run = None
+    await coordinator._async_learn_now()
+    await hass.async_block_till_done()
+    state = hass.states.get(washer("select", "program"))
+    assert state
+    # the chosen one, and the one that ran twice
+    assert [p["runs"] for p in state.attributes["programs"]] == [1, 2]
+    assert len(state.attributes["options"]) == 2
+    assert len(coordinator.memory.programs) == 3
+
+
 async def test_diagnostics(
     hass: HomeAssistant, washer: Find, entry: MockConfigEntry
 ) -> None:

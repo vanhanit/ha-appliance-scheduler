@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -24,6 +26,8 @@ async def async_setup_entry(
 class ProgramSelect(SchedulerEntity, SelectEntity):
     """The learned programs."""
 
+    _unrecorded_attributes = frozenset({"programs"})
+
     @property
     def options(self) -> list[str]:
         """The programs."""
@@ -34,6 +38,20 @@ class ProgramSelect(SchedulerEntity, SelectEntity):
         """The chosen program."""
         program = self.coordinator.program
         return self.coordinator.label(program) if program else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """How often and when each program ran, to recognise them."""
+        return {
+            "programs": [
+                {
+                    "label": self.coordinator.label(program),
+                    "runs": program.count,
+                    "last": program.last.isoformat(),
+                }
+                for program in self.coordinator.programs
+            ]
+        }
 
     async def async_select_option(self, option: str) -> None:
         """Choose a program."""

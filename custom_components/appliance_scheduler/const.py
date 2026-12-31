@@ -22,9 +22,10 @@ DEFAULT_WAKE_OPTION: Final = "wake_up"
 
 UPDATE_INTERVAL: Final = timedelta(minutes=1)
 HISTORY: Final = timedelta(days=90)  # read the first time
-START_WAIT_S: Final = 240  # for the power to rise after a start
+START_WAIT_S: Final = 90  # for the power to rise after a start
 WAKE_WAIT_S: Final = 20
 LEARN_DELAY_S: Final = 30  # after a run, for the recorder to write
+RARE_AFTER: Final = timedelta(days=7)  # a program run only once is then hidden
 DEFAULT_FINISH_HOUR: Final = 7
 
 STATUS_LEARNING: Final = "learning"

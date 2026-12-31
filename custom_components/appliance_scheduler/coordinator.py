@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     HISTORY,
     LEARN_DELAY_S,
+    RARE_AFTER,
     START_WAIT_S,
     STATUS_FAILED,
     STATUS_LEARNING,
@@ -195,9 +196,20 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
 
     @property
     def programs(self) -> list[Program]:
-        """The known programs, those with a name first, then the newest."""
+        """The known programs, those with a name first, then the newest.
+
+        One that ran only once, a while ago and has no name is left out.
+        """
+        recent = dt_util.utcnow() - RARE_AFTER
         return sorted(
-            self.memory.programs,
+            (
+                p
+                for p in self.memory.programs
+                if p.name
+                or p.count > 1
+                or p.last > recent
+                or p.number == self.memory.program
+            ),
             key=lambda p: (not p.name, -p.last.timestamp()),
         )
 

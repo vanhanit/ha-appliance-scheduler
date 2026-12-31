@@ -47,7 +47,9 @@ power. The first time, 90 days of history are read; after that every run is
 added when it has finished. Runs with similar length, energy and shape are one
 program, and its profile is the mean of its newest eight runs.
 
-- Name the chosen program with *Program name*.
+- Name the chosen program with *Program name*. The attribute `programs` of
+  *Program* tells how often and when each one ran.
+- A program without a name that ran only once is hidden after a week.
 - Programs that adapt to the load (LG's AI programs, for example) can show up as
   more than one. **Give them the same name and they are merged.**
 - A run the scheduler started counts for the program you had chosen, unless it
@@ -64,7 +66,7 @@ starts at the last moment that lets it finish in time.
 ### The start
 
 The start counts as done when the power rises above 20 W. If it has not within
-four minutes, a select with the option `wake_up` gets that first and then a
+90 seconds, a select with the option `wake_up` gets that first and then a
 second start. If that does not help either, the switch goes off, *Status* says
 so and you are notified. You are also told if remote start goes off while a
 start is planned, for example because somebody opened the door.
