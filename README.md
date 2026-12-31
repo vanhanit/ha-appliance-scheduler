@@ -65,8 +65,9 @@ starts at the last moment that lets it finish in time.
 
 ### The start
 
-The start counts as done when the power rises above 20 W. If it has not within
-90 seconds, a select with the option `wake_up` gets that first and then a
+The start counts as done when the power has been above 20 W for 20 seconds
+within two minutes. A machine that is only switched on draws that much for a
+moment, and does not count. If it has not started within 90 seconds, a select with the option `wake_up` gets that first and then a
 second start. If that does not help either, the switch goes off, *Status* says
 so and you are notified. You are also told if remote start goes off while a
 start is planned, for example because somebody opened the door.

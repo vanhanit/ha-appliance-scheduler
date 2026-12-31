@@ -75,6 +75,7 @@ async def test_new_run_is_added_once(
     runs.append(wash(NOW + timedelta(minutes=5)))
     set_power(hass, 2000)
     await hass.async_block_till_done()
+    await go_to(hass, freezer, NOW + timedelta(minutes=2))
     set_power(hass, 1)
     for minutes in (70, 72, 74, 76):  # idle, then a moment for the recorder
         await go_to(hass, freezer, NOW + timedelta(minutes=minutes))

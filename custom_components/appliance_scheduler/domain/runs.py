@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 ON_W = 20.0  # a started program; a lit display draws less
+ON_FOR = timedelta(seconds=20)  # this long above ON_W ...
+ON_WITHIN = timedelta(minutes=2)  # ... within this: started, not just switched on
 IDLE_W = 5.0  # standby
 IDLE_FOR = timedelta(minutes=2)  # standby this long ends the run
 MAX_GAP = timedelta(minutes=2)  # without readings: the run is not usable
@@ -66,11 +68,46 @@ def _per_minute(
     return [round(value / 60, 1) for value in joules]
 
 
+class StartWatch:
+    """Tells a started program from the short peak when a machine is switched on."""
+
+    def __init__(self) -> None:
+        """Begin without any power seen."""
+        self._spells: list[tuple[datetime, datetime]] = []
+        self._since: datetime | None = None
+
+    def follow(self, at: datetime, watts: float | None) -> timedelta | None:
+        """Return how much longer the power has to stay up, or None if it is low."""
+        if watts is not None and watts >= ON_W:
+            self._since = self._since or at
+        elif self._since:
+            self._spells.append((self._since, at))
+            self._since = None
+        self._spells = [s for s in self._spells if s[1] > at - ON_WITHIN]
+        if self._since is None:
+            return None
+        before = sum((end - start for start, end in self._spells), timedelta())
+        return max(timedelta(), ON_FOR - before - (at - self._since))
+
+
+def _first_start(active: Sequence[_Piece]) -> datetime | None:
+    for index, first in enumerate(active):
+        until, power = first.start + ON_WITHIN, timedelta()
+        for piece in active[index:]:
+            if piece.start >= until:
+                break
+            power += min(piece.end, until) - piece.start
+        if power >= ON_FOR:
+            return first.start
+    return None
+
+
 def _run(pieces: Sequence[_Piece]) -> Run | None:
     active = [p for p in pieces if p.watts is not None and p.watts >= ON_W]
-    if not active:
+    start = _first_start(active)
+    if start is None:
         return None
-    start, end = active[0].start, active[-1].end
+    end = active[-1].end
     inside = [p for p in pieces if p.end > start and p.start < end]
     # a gap right after the last power may hide the rest of the run
     gaps = [p for p in pieces if p.watts is None and start < p.end and p.start <= end]

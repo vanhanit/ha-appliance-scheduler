@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- An appliance that is only switched on no longer counts as running. The short peak in power when it wakes up blocked the scheduling with "already running", and could pass for a successful start. The power now has to be above 20 W for 20 seconds within two minutes.
+- The time an appliance waits with a lit display before it starts is no longer learned as a part of the program.
+
 ## 0.2.0
 
 - Every run is logged with what it cost, also those in the history.

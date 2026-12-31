@@ -107,6 +107,8 @@ async def test_starts_at_the_planned_minute(
     assert commands(calls) == ["start"]
     assert value(hass, window, "status") == "starting"
     set_power(hass, 90)
+    await hass.async_block_till_done()
+    await go_to(hass, freezer, CHEAP + timedelta(seconds=21))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert value(hass, window, "status") == "running"
     assert value(hass, window, "schedule", "switch") == "off"
@@ -165,10 +167,27 @@ async def test_remote_start_off(
     assert value(hass, window, "status") == "failed"
 
 
-async def test_started_by_hand(hass: HomeAssistant, window: Find, calls: Calls) -> None:
+async def test_switched_on_is_not_running(
+    hass: HomeAssistant, window: Find, freezer: Any
+) -> None:
+    at = NOW + timedelta(minutes=5)
+    for seconds, watts in ((0, 59), (5, 13), (40, 9)):  # a dryer that wakes up
+        await go_to(hass, freezer, at + timedelta(seconds=seconds))
+        set_power(hass, watts)
+        await hass.async_block_till_done()
+    await go_to(hass, freezer, at + timedelta(minutes=5))
+    assert value(hass, window, "status") == "ready"
+    await schedule(hass, window)
+    assert value(hass, window, "status") == "scheduled"
+
+
+async def test_started_by_hand(
+    hass: HomeAssistant, window: Find, calls: Calls, freezer: Any
+) -> None:
     await schedule(hass, window)
     set_power(hass, 90)
     await hass.async_block_till_done()
+    await go_to(hass, freezer, NOW + timedelta(minutes=2))
     assert value(hass, window, "schedule", "switch") == "off"
     with pytest.raises(ServiceValidationError):
         await schedule(hass, window)
@@ -257,12 +276,13 @@ async def test_learns_after_a_run_and_names_and_merges(
     await call(hass, "text", "set_value", name, value="AI 40")
     set_power(hass, 2000)
     await hass.async_block_till_done()
+    await go_to(hass, freezer, NOW + timedelta(seconds=70))
     assert value(hass, washer, "status") == "running"
     runs.append(wash(NOW + timedelta(minutes=1), heat=60))
     set_power(hass, 1)
     await hass.async_block_till_done()
-    await go_to(hass, freezer, NOW + timedelta(minutes=3))
-    await go_to(hass, freezer, NOW + timedelta(minutes=5))
+    await go_to(hass, freezer, NOW + timedelta(minutes=4))
+    await go_to(hass, freezer, NOW + timedelta(minutes=6))
     assert value(hass, washer, "status") != "running"
     state = hass.states.get(select)
     assert state

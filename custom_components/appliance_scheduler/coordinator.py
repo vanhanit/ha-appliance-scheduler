@@ -56,7 +56,7 @@ from .domain.planner import MINUTE, Costs, Plan, next_minute
 from .domain.prices import Slot, read_prices
 from .domain.programs import Program, learn, recognise
 from .domain.report import LoggedRun, Report, Row, build
-from .domain.runs import IDLE_FOR, IDLE_W, ON_W, Run
+from .domain.runs import IDLE_FOR, IDLE_W, Run, StartWatch
 from .domain.shifts import LONGEST
 from .history import async_read_asked, async_read_runs, to_watts
 from .memory import MemoryStore
@@ -111,6 +111,7 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
         self.language = hass.config.language or "en"
         self._starter = Starter(hass, self.conf)
         self._running = asyncio.Event()
+        self._start_watch = StartWatch()
         self._learning = asyncio.Lock()
         self._updating = asyncio.Lock()
         self._start_task: asyncio.Task[None] | None = None
@@ -165,16 +166,22 @@ class SchedulerCoordinator(DataUpdateCoordinator[Snapshot]):
 
     @callback
     def _follow_power(self, watts: float | None) -> None:
+        left = self._start_watch.follow(dt_util.utcnow(), watts)
+        if left is None:
+            self._stop_timer("started")
+        elif not self.running and "started" not in self._timers:
+            self._later("started", left.total_seconds(), self._async_run_started)
         if watts is None:
             return
-        if watts >= ON_W and not self._running.is_set():
-            self._running.set()
-            self.memory.failure = ""
-            self.hass.async_create_task(self.async_refresh())
         if watts >= IDLE_W:
             self._stop_timer("idle")
-        elif self._running.is_set() and "idle" not in self._timers:
+        elif self.running and "idle" not in self._timers:
             self._later("idle", IDLE_FOR.total_seconds(), self._async_run_ended)
+
+    async def _async_run_started(self) -> None:
+        self._running.set()
+        self.memory.failure = ""
+        await self.async_refresh()
 
     async def _async_run_ended(self) -> None:
         self._running.clear()
